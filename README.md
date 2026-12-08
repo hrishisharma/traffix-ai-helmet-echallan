@@ -1,49 +1,43 @@
 # 🚦 TRAFFIX AI: Autonomous Motorcycle Helmet Violation Detection & E-Challan Enforcement System
 
-An AI-powered computer vision and traffic enforcement system designed for automatic motorcycle rider helmet violation detection, vehicle license plate optical character recognition (OCR), multi-task loss analytics, and statutory e-challan citation generation under the **Motor Vehicles (Amendment) Act, 2019 (Sections 129 & 194D)**.
+An AI-powered computer vision and traffic enforcement system for automatic motorcycle rider helmet violation detection, violator-to-plate spatial association, forensic license plate OCR, multi-task training & validation diagnostics, and statutory e-challan citation generation under the **Motor Vehicles (Amendment) Act, 2019 (Sections 129 & 194D and Sections 128 & 194C)**.
 
 ---
 
 ## 🌟 Key Features
 
 1. **Autonomous YOLOv8 Multi-Class Object Detection:**
-   - Detects **4 specialized classes** in real-time:
-     - `with helmet` (Compliant rider - Green bounding box)
-     - `without helmet` (Traffic violator - Red bounding box)
-     - `rider` (Motorcycle driver/pillion - Yellow bounding box)
-     - `number plate` (Vehicle registration plate - Blue bounding box)
-   - Dynamic threshold configuration (Confidence slider 0.10 to 0.90, NMS IoU threshold).
-   - **Spatial Proximity Matching:** Intelligently pairs unhelmeted violators with their specific motorcycle number plate based on vertical geometry and horizontal offset ($dx$).
+   - Detects **4 specialized classes** in real time (`conf=0.25`, `iou=0.45`, with optional Test-Time Augmentation `augment=True` in `TrafficDetector` and [main.ipynb](main.ipynb)):
+     - `with helmet` (Compliant rider — Green bounding box)
+     - `without helmet` (Traffic violator — Red bounding box)
+     - `rider` (Motorcycle driver/pillion — Yellow bounding box)
+     - `number plate` (Vehicle registration plate — Blue/Cyan bounding box)
+   - **Spatial Proximity Matching & Readability Ranking:** Pairs unhelmeted violators with their corresponding motorcycle number plate using vertical/horizontal geometry ($\Delta x, \Delta y$) and ranks candidate plates by a composite **Readability Score (`0–100%`)** combining pixel resolution, Laplacian focus sharpness, contrast, YOLO confidence, and Indian RTO format validity.
 
-2. **Optical Character Recognition (OCR) & Indian RTO Parser:**
-   - Powered by **EasyOCR** (CRAFT text detection + ResNet G2 English character recognition).
-   - **Advanced Computer Vision Preprocessing:** Multi-stage image pyramid featuring Contrast Limited Adaptive Histogram Equalization (**CLAHE**), edge-preserving bilateral filtering, and adaptive Gaussian binarization.
-   - **Heuristic OCR Repair Engine:** Corrects common OCR optical confusions on Indian registration plates (e.g. `O/D` ➔ `0`, `I/L` ➔ `1`, `B` ➔ `8`, `S` ➔ `5`, `G` ➔ `6`).
-   - Motorcycle brand filtering (`HONDA`, `YAMAHA`, `BAJAJ`, `TVS`, `HERO`, `KTM`, `ROYAL ENFIELD`).
-   - Comprehensive lookup across **36 Indian States and Union Territories** + Bharat (BH) series registration format.
+2. **Forensic Optical Character Recognition (OCR) & Indian RTO Parser:**
+   - Powered by **EasyOCR** (`CRAFT` text detection + `ResNet` character recognition).
+   - **Hough-Line Deskewing & Preprocessing:** Probabilistic Hough line transform (`cv2.HoughLinesP`) estimates plate tilt (e.g. slanted fork-mounted plates up to `-26.6°`) and applies bicubic rotation, bilateral edge-preserving filtering, **CLAHE** contrast enhancement, and unsharp masking.
+   - **2D Adaptive Multiline Row Clustering:** Separates stacked top and bottom rows on two-wheeler HSRP plates before left-to-right assembly.
+   - **Heuristic Indian RTO Parser:** Filters motorcycle manufacturer branding (`HONDA`, `YAMAHA`, `BAJAJ`, `TVS`, `HERO`, `SUZUKI`, `KTM`, `ROYAL ENFIELD`), repairs common optical confusions (`O/D/Q` ➔ `0`, `I/L/T` ➔ `1`, `Z` ➔ `2`, `S` ➔ `5`, `B` ➔ `8`, `G` ➔ `6`), and validates against **36 Indian States/UTs + Bharat (BH) series**.
 
 3. **Official E-Challan Notice Generator with Parivahan Payment QR Code:**
-   - Automatic generation of formal, court-compliant **E-Challan PDF notices** using ReportLab.
-   - Embeds a dynamic, scannable **Parivahan e-Challan Payment QR Code** linking directly to the statutory online payment portal.
-   - Embeds high-resolution photographic evidence into the citation:
-     - Full scene camera context.
-     - Cropped violator head (unhelmeted rider).
-     - Cropped vehicle registration number plate.
-   - Instant downloadable **PDF Notice** and **JSON Citation Record** for traffic court / Parivahan API integration.
+   - Generates formal, court-compliant **E-Challan PDF notices** via **ReportLab** with an embedded scannable **Parivahan payment QR code**.
+   - Embeds high-resolution photographic evidence crops: full traffic scene, cropped violator head, and raw + deskewed/CLAHE license plate crops.
+   - Provides 1-click downloadable **PDF Notice** and **JSON Citation Record**.
 
-4. **Dedicated Model Training Loss & Evaluation Studio (Tab 4):**
-   - **50-Epoch Telemetry:** Granular analysis of multi-task loss convergence and validation metrics.
-   - **Interactive Plotly Visualizations:**
-     - Multi-task loss deconstruction ($\mathcal{L}_{\text{CIoU}}$ Box Loss, $\mathcal{L}_{\text{BCE}}$ Class Loss, $\mathcal{L}_{\text{DFL}}$ Distribution Focal Loss).
-     - Trajectories for Precision, Recall, F1-Score, mAP@0.50, and mAP@0.50:0.95.
-     - Dual-axis convergence explorer linking loss reduction directly to mAP gains.
-     - Grouped per-class bar charts and polar radar profiles.
-   - **Epoch Scrubber:** Slider to inspect exact loss and metric values at any training epoch.
-   - **Publication-Ready Figures Gallery:** 300 DPI high-resolution PNGs and vector SVGs with 1-click downloads for research papers, thesis manuscripts, and slide presentations.
-   - **CSV Exporter:** Downloadable `results.csv` and `per_class_metrics.csv`.
+4. **Dedicated Loss Curves & Model Performance Studio (Tab 4):**
+   - **6 Interactive Plotly Modes** backed by [results.csv](runs/results.csv), [per_class_metrics.csv](runs/per_class_metrics.csv), and [val_diagnostics.json](runs/val_diagnostics.json):
+     1. *Multi-Task Loss Deconstruction* ($\mathcal{L}_{\text{CIoU}}$, $\mathcal{L}_{\text{BCE}}$, $\mathcal{L}_{\text{DFL}}$, and Total Loss with optional **EMA-6** smoothing).
+     2. *Validation Accuracy (P, R, F1, mAP)* trajectories.
+     3. *Loss vs mAP Convergence* dual-axis explorer.
+     4. *Standard vs. TTA & Polar Radar* localization gain comparison (`mAP@0.50:0.95` + polar class profile).
+     5. *Confusion Matrix, PR & F1-Conf* operating curves (`conf=0.30` confusion matrix, per-class PR curves, optimal confidence threshold).
+     6. *Dataset EDA & Spatial Priors* (train/val class distribution and vertical frame stratification).
+   - **Checkpoint Telemetry Inspector & CSV Exporter:** Interactive telemetry inspection and downloadable `results.csv`.
+   - **Publication Figures Gallery:** Renders static 300 DPI PNG/SVG figures if generated into `plots/` via [plot_metrics.py](plot_metrics.py) or [main.ipynb](main.ipynb).
 
-5. **Automated Multi-Sample Batch Evaluation:**
-   - 1-click batch processing mode executing end-to-end detection, violator-plate spatial association, and OCR across all preset test cases with consolidated audit telemetry.
+5. **Automated Multi-Sample Batch Evaluation & City Analytics:**
+   - 1-click batch scan across all 8 preset test cases (`new106.jpg`, `new42.jpg`, `new72.jpg`, `new0.jpg`, `new28.jpg`, `new86.jpg`, `new89.jpg`, `new94.jpg`) with Plotly readability and latency breakdown charts and live sync into **City Traffic Analytics (Tab 3)**.
 
 ---
 
@@ -58,40 +52,28 @@ An AI-powered computer vision and traffic enforcement system designed for automa
 | **Distribution Focal Loss ($\mathcal{L}_{\text{DFL}}$)** | Anchor-Free BBox Distribution Loss | 1.2930 | 0.8640 | **-33.18%** |
 | **Total Multi-Task Loss ($\Sigma \mathcal{L}$)** | Combined Objective Function | **5.8320** | **1.9456** | **-66.64%** |
 
-### 2. Validation Accuracy Benchmarks
+### 2. Validation Benchmarks (20 Validation Images / 73 Instances)
 
-| Class Label | Precision ($P$) | Recall ($R$) | F1-Score | mAP@0.50 | mAP@0.50:0.95 | Instances |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `with helmet` | 0.914 | 0.923 | 0.918 | 0.925 | 0.710 | 13 |
-| `without helmet` | 0.866 | 0.863 | 0.864 | 0.875 | 0.731 | 15 |
-| `rider` | 0.974 | 0.913 | 0.943 | 0.940 | 0.870 | 23 |
-| `number plate` | 0.990 | 0.955 | 0.972 | 0.988 | 0.813 | 22 |
-| **All Classes (Mean)** | **0.936** | **0.914** | **0.925** | **0.932** | **0.781** | **73** |
-| **Peak Checkpoint (Ep 22)** | **0.950** | **0.914** | **0.932** | **0.956** | **0.776** | **73** |
+| Class Label | Precision ($P$) | Recall ($R$) | F1-Score | mAP@0.50 | mAP@0.50:0.95 (Std) | mAP@0.50:0.95 (TTA) | Instances |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `with helmet` | 0.914 | 0.923 | 0.918 | 0.925 | 0.709 | **0.713** | 13 |
+| `without helmet` | 0.866 | 0.863 | 0.864 | 0.875 | 0.720 | **0.738** | 15 |
+| `rider` | 0.974 | 0.913 | 0.943 | 0.940 | 0.869 | **0.882** | 23 |
+| `number plate` | 0.990 | 0.955 | 0.972 | 0.988 | 0.819 | **0.823** | 22 |
+| **All Classes (Mean)** | **0.936** | **0.914** | **0.925** | **0.932** | **0.779** | **0.789** | **73** |
+| **Peak Checkpoint (Ep 22)** | **0.950** | **0.914** | **0.932** | **0.956** | — | — | **73** |
 
 ---
 
-## 📊 Publication-Grade Visualizations (`plots/`)
+## 📊 Generating Static Publication Plots (`plots/`)
 
-The system includes a dedicated plotting engine ([plot_metrics.py](file:///home/hrishi/Mtech/Projects/Project2/plot_metrics.py)) that generates 300 DPI vector-ready figures:
+Static 300 DPI PNG and vector SVG figures are generated on demand (excluded from Git to keep the repository lightweight):
 
-1. **Master Dashboard:** [master_training_dashboard.png](file:///home/hrishi/Mtech/Projects/Project2/plots/master_training_dashboard.png) & `.svg`
-   - Comprehensive 2x2 presentation figure combining multi-task losses, validation trajectory, convergence dynamics, and class benchmarks.
-2. **Loss Curves:** [loss_curves.png](file:///home/hrishi/Mtech/Projects/Project2/plots/loss_curves.png) & `.svg`
-   - Individual subplots for Box Loss, Classification Loss, DFL Loss, and Total Multi-Task Loss with callout tags.
-3. **Validation Telemetry:** [validation_metrics.png](file:///home/hrishi/Mtech/Projects/Project2/plots/validation_metrics.png) & `.svg`
-   - Precision, Recall, F1-Score, and Mean Average Precision trajectories.
-4. **Convergence Curve:** [loss_vs_map_convergence.png](file:///home/hrishi/Mtech/Projects/Project2/plots/loss_vs_map_convergence.png) & `.svg`
-   - Dual-axis synchronization demonstrating the inverse correlation between loss descent and detection mAP rise.
-5. **Per-Class Bar Chart:** [per_class_metrics.png](file:///home/hrishi/Mtech/Projects/Project2/plots/per_class_metrics.png) & `.svg`
-   - Grouped bar breakdown of Precision, Recall, mAP50, and mAP50-95 across all 4 classes.
-6. **Class Radar Profile:** [class_radar_chart.png](file:///home/hrishi/Mtech/Projects/Project2/plots/class_radar_chart.png) & `.svg`
-   - Multi-metric polar radar chart showing balanced detection performance.
-
-To re-generate all figures at any time:
 ```bash
 python plot_metrics.py
 ```
+
+This generates `master_training_dashboard`, `loss_curves`, `validation_metrics`, `loss_vs_map_convergence`, `per_class_metrics`, and `class_radar_chart` (`.png` + `.svg`) inside `plots/`, which automatically appear in Tab 4 of the Streamlit app.
 
 ---
 
@@ -101,72 +83,61 @@ python plot_metrics.py
 | :--- | :--- | :--- | :--- |
 | **Section 129, MV Act** | Riding a two-wheeler without protective headgear (helmet) conforming to BIS standards | Mandatory helmet requirement | Applicable to both Driver and Pillion |
 | **Section 194D, MV Act** | Penalty for violation of Section 129 | **₹ 1,000 Fine** | **Disqualification of Driving License for 3 Months** |
-| **Section 128 / 194C, MV Act** | Riding with more than one pillion rider (Triple Riding) | **₹ 1,000 Fine** | License suspension recommendation |
+| **Section 128 / 194C, MV Act** | Riding with more than one pillion rider (Triple Riding) | **₹ 1,000 Fine** | Additional statutory penalty compounded |
 | **Section 133, MV Act** | Statutory duty of vehicle owner to provide operator identity | Official Legal Notice | Citation served via registered vehicle records |
 
 ---
 
-## 📁 Project Directory Structure
+## 📁 Repository Structure
 
 ```
-Project2/
-├── app.py                      # Streamlit frontend with 5 operational modules & Loss Studio
-├── plot_metrics.py             # Publication-quality plotting engine (Matplotlib & Seaborn)
+traffix-ai-helmet-echallan/
+├── app.py                      # 5-tab Streamlit + Plotly command center & diagnostics studio
+├── main.ipynb                  # Portable EDA, TTA validation, confusion/PR/F1 & forensic OCR notebook
+├── plot_metrics.py             # Standalone 300 DPI Matplotlib/Seaborn plotting script
+├── run.sh                      # Launch script for Streamlit server (default port 8503)
+├── data.yaml                   # Dataset configuration & 4-class taxonomy
 ├── src/
 │   ├── __init__.py
-│   ├── detector.py             # TrafficDetector: YOLOv8 inference, spatial association & latency profiling
-│   ├── ocr_engine.py           # CLAHE, EasyOCR, Indian RTO parser & heuristic plate repair
-│   └── challan_generator.py    # ReportLab court-compliant PDF notice with payment QR code
-├── plots/                      # Publication-grade 300 DPI figures & vector SVGs
-│   ├── master_training_dashboard.png / .svg
-│   ├── loss_curves.png / .svg
-│   ├── validation_metrics.png / .svg
-│   ├── loss_vs_map_convergence.png / .svg
-│   ├── per_class_metrics.png / .svg
-│   └── class_radar_chart.png / .svg
+│   ├── detector.py             # TrafficDetector: YOLOv8 inference, spatial matching & readability score
+│   ├── ocr_engine.py           # Hough deskewing, CLAHE, 2D multiline clustering & Indian RTO parser
+│   └── challan_generator.py    # ReportLab PDF notice generator with Parivahan payment QR code
 ├── runs/
-│   ├── best.pt                 # Trained YOLOv8n weights (50 epochs)
-│   ├── results.csv             # Complete 50-epoch telemetry (loss & metrics)
-│   ├── per_class_metrics.csv   # Class-wise precision, recall, and mAP
-│   └── training_summary.json   # Machine-readable training summary statistics
-├── sample_images/              # Curated gallery of test cases (Violations & Compliant riders)
-├── presentation.tex            # Academic 17-slide LaTeX Beamer presentation for M.Tech defense
-├── README_PRESENTATION.md      # Presentation guide & slide outline
-├── bulid.ipynb                 # Interactive Jupyter notebook for building, inference & loss plotting
-├── main.ipynb                  # Original 50-epoch Kaggle training notebook
-├── data.yaml                   # Dataset configuration & class definitions
-└── README.md                   # System documentation
+│   ├── best.pt                 # Trained YOLOv8n weights
+│   ├── results.csv             # Complete training loss & validation telemetry
+│   ├── per_class_metrics.csv   # Class-wise precision, recall, and mAP benchmarks
+│   ├── training_summary.json   # Summary convergence statistics
+│   └── val_diagnostics.json    # Precomputed Standard vs. TTA, confusion matrix, PR/F1 & EDA telemetry
+├── sample_images/              # 8 curated violation & compliant test cases
+├── README.md                   # System documentation
+└── .gitignore
 ```
 
 ---
 
 ## 🚀 Quickstart Guide
 
-### 1. Environment Activation
-Activate the project Python virtual environment:
+### 1. Clone & Install Dependencies
 ```bash
-source /home/hrishi/BDS_Core/.venv/bin/activate
-cd /home/hrishi/Mtech/Projects/Project2
+git clone https://github.com/hrishisharma/traffix-ai-helmet-echallan.git
+cd traffix-ai-helmet-echallan
+pip install ultralytics easyocr streamlit plotly pandas numpy opencv-python pillow reportlab matplotlib seaborn pyyaml
 ```
 
-### 2. Generate Loss & Performance Plots
-Run the standalone plotting script to generate high-resolution figures:
+### 2. Launch the Streamlit Application
+```bash
+streamlit run app.py --server.port 8503
+```
+Or via the launch script:
+```bash
+./run.sh
+```
+Access the dashboard at: `http://localhost:8503`
+
+### 3. Generate Optional Static Plots
 ```bash
 python plot_metrics.py
 ```
 
-### 3. Launch the Web Application
-```bash
-streamlit run app.py --server.port 8503
-```
-Access the command center at: `http://localhost:8503`
-
-### 4. Interactive Jupyter Notebook
-Open and explore the upgraded [bulid.ipynb](file:///home/hrishi/Mtech/Projects/Project2/bulid.ipynb) to inspect model loading, inference detection, and inline loss curves.
-
----
-
-## 🎓 Academic Defense & Presentation
-- **LaTeX Beamer Deck:** [presentation.tex](file:///home/hrishi/Mtech/Projects/Project2/presentation.tex) (17 Widescreen 16:9 slides)
-- **Presentation Guide:** [README_PRESENTATION.md](file:///home/hrishi/Mtech/Projects/Project2/README_PRESENTATION.md)
-- Ready for 1-click compilation on **Overleaf** or local `pdflatex`.
+### 4. Explore the Notebook
+Open [main.ipynb](main.ipynb) in Jupyter or Kaggle to run dataset EDA, Standard vs. TTA evaluation, confusion matrix / PR / F1 diagnostics, and the forensic OCR benchmark.
