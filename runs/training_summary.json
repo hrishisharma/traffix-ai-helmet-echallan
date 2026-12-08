@@ -1,0 +1,18 @@
+{
+  "total_epochs": 50,
+  "best_epoch_map50": 22,
+  "peak_map50": 0.956,
+  "best_epoch_map50_95": 50,
+  "peak_map50_95": 0.781,
+  "best_epoch_f1": 22,
+  "peak_f1": 0.9324,
+  "initial_box_loss": 1.081,
+  "final_box_loss": 0.4849,
+  "box_loss_reduction_pct": 55.14,
+  "initial_cls_loss": 3.458,
+  "final_cls_loss": 0.5967,
+  "cls_loss_reduction_pct": 82.74,
+  "initial_total_loss": 5.832,
+  "final_total_loss": 1.9456,
+  "total_loss_reduction_pct": 66.64
+}

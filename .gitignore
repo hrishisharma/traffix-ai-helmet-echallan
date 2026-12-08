@@ -1,0 +1,37 @@
+# Python / Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Base pretrained weights (auto-downloaded by Ultralytics)
+yolov8n.pt
+yolo26n.pt
+
+# Regenerable / generated plots & run artifacts
+plots/
+runs/detect/
+runs/val_eval/
+runs/notebook_data.yaml
+runs/sample_challans/
+
+# Legacy notebooks & extra defense docs (non-essential for repo)
+bulid.ipynb
+yolov8n-rider-with-without-helmet.ipynb
+presentation.tex
+README_PRESENTATION.md
+summary.txt
+
+# Unused sample images
+sample_images/new127.jpg
+sample_images/new56.jpg
+sample_images/new74.jpg
+
+# OS / Editor
+.DS_Store
+Thumbs.db
